@@ -14,3 +14,11 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | quote }}
 app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
+
+{{- define "solace-subscriber.trustStoreSecretName" -}}
+{{- if .Values.solace.trustStore.secretName -}}
+{{- .Values.solace.trustStore.secretName -}}
+{{- else -}}
+{{- printf "%s-trust-store" (include "solace-subscriber.fullname" . | trunc 51 | trimSuffix "-") -}}
+{{- end -}}
+{{- end -}}

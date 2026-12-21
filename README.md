@@ -121,13 +121,30 @@ Distroless Debian 13 C/C++ runtime with OpenSSL and CA certificates.
 
 The independent charts in `charts/publisher` and `charts/subscriber` deploy
 each app as a Kubernetes `Deployment`. Configure `solace.host` to an address
-reachable from the cluster. Create a password Secret and, when using a private
-broker CA, a Secret containing the CA trust-store files:
+reachable from the cluster. Create a password Secret:
 
 ```sh
 kubectl create secret generic solace-auth --from-literal=password='your-password'
-kubectl create secret generic solace-trust --from-file=./trust-store/
 ```
+
+For a private broker CA, add its PEM certificates under
+`solace.trustStore.certificates` in a Helm values file. The chart creates and
+mounts a Secret containing these certificate files. Keep this values file out
+of source control if it contains private CA material. For example:
+
+```yaml
+solace:
+  trustStore:
+    certificates:
+      broker-ca.pem: |
+        -----BEGIN CERTIFICATE-----
+        <CA certificate contents>
+        -----END CERTIFICATE-----
+```
+
+Use the same trust-store values file with either chart. Alternatively, continue
+using an externally managed Secret by setting `solace.trustStore.secretName`
+and leaving `certificates` empty.
 
 Create a durable queue on the broker and add the publisher topic as its
 subscription before installing the subscriber. The chart does not provision
@@ -140,7 +157,7 @@ helm upgrade --install perf-subscriber charts/subscriber \
   --set solace.host=tcps://broker.example:55443 \
   --set subscriber.queueName=perf-test-queue \
   --set solace.existingPasswordSecret=solace-auth \
-  --set solace.trustStore.secretName=solace-trust
+  -f private-trust-store-values.yaml
 ```
 
 Then install the publisher:
@@ -150,7 +167,7 @@ helm upgrade --install perf-publisher charts/publisher \
   --set solace.host=tcps://broker.example:55443 \
   --set publisher.topic=perf/test \
   --set solace.existingPasswordSecret=solace-auth \
-  --set solace.trustStore.secretName=solace-trust \
+  -f private-trust-store-values.yaml \
   --set publisher.duration=30s
 ```
 

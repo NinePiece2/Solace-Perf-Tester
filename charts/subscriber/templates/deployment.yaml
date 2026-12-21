@@ -44,7 +44,7 @@ spec:
               value: {{ .Values.subscriber.queueAccessType | quote }}
             - name: REPORT_INTERVAL
               value: {{ .Values.subscriber.reportInterval | quote }}
-            {{- if .Values.solace.trustStore.secretName }}
+            {{- if or .Values.solace.trustStore.secretName .Values.solace.trustStore.certificates }}
             - name: SOLACE_TRUST_STORE
               value: {{ .Values.solace.trustStore.mountPath | quote }}
             {{- end }}
@@ -52,15 +52,15 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if .Values.solace.trustStore.secretName }}
+          {{- if or .Values.solace.trustStore.secretName .Values.solace.trustStore.certificates }}
           volumeMounts:
             - name: trust-store
               mountPath: {{ .Values.solace.trustStore.mountPath | quote }}
               readOnly: true
           {{- end }}
-      {{- if .Values.solace.trustStore.secretName }}
+      {{- if or .Values.solace.trustStore.secretName .Values.solace.trustStore.certificates }}
       volumes:
         - name: trust-store
           secret:
-            secretName: {{ .Values.solace.trustStore.secretName | quote }}
+            secretName: {{ include "solace-subscriber.trustStoreSecretName" . | quote }}
       {{- end }}

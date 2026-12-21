@@ -17,6 +17,7 @@ solace:
   trustStore:
     secretName: ""
     mountPath: /run/solace/trust-store
+    certificates: {}
 
 publisher:
   topic: perf/test
