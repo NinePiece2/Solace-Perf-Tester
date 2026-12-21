@@ -1,0 +1,6 @@
+apiVersion: v2
+name: solace-subscriber
+description: Solace persistent-message throughput subscriber
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

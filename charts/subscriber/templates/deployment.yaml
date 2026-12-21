@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "solace-subscriber.fullname" . }}
+  labels:
+    {{- include "solace-subscriber.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "solace-subscriber.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "solace-subscriber.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: subscriber
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: SOLACE_HOST
+              value: {{ .Values.solace.host | quote }}
+            - name: SOLACE_VPN
+              value: {{ .Values.solace.vpn | quote }}
+            - name: SOLACE_USERNAME
+              value: {{ .Values.solace.username | quote }}
+            - name: SOLACE_PASSWORD
+              {{- if .Values.solace.existingPasswordSecret }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.solace.existingPasswordSecret | quote }}
+                  key: {{ .Values.solace.existingPasswordSecretKey | quote }}
+              {{- else }}
+              value: {{ .Values.solace.password | quote }}
+              {{- end }}
+            - name: QUEUE_NAME
+              value: {{ .Values.subscriber.queueName | quote }}
+            - name: QUEUE_ACCESS_TYPE
+              value: {{ .Values.subscriber.queueAccessType | quote }}
+            - name: REPORT_INTERVAL
+              value: {{ .Values.subscriber.reportInterval | quote }}
+            {{- if .Values.solace.trustStore.secretName }}
+            - name: SOLACE_TRUST_STORE
+              value: {{ .Values.solace.trustStore.mountPath | quote }}
+            {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if .Values.solace.trustStore.secretName }}
+          volumeMounts:
+            - name: trust-store
+              mountPath: {{ .Values.solace.trustStore.mountPath | quote }}
+              readOnly: true
+          {{- end }}
+      {{- if .Values.solace.trustStore.secretName }}
+      volumes:
+        - name: trust-store
+          secret:
+            secretName: {{ .Values.solace.trustStore.secretName | quote }}
+      {{- end }}

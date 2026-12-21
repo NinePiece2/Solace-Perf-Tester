@@ -1,0 +1,26 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/ninepiece2/solace-sub-tester
+  pullPolicy: IfNotPresent
+  tag: latest
+
+imagePullSecrets: []
+
+solace:
+  host: tcp://solace-broker:55555
+  vpn: default
+  username: default
+  password: ""
+  existingPasswordSecret: ""
+  existingPasswordSecretKey: password
+  trustStore:
+    secretName: ""
+    mountPath: /run/solace/trust-store
+
+subscriber:
+  queueName: perf-test-queue
+  queueAccessType: exclusive
+  reportInterval: 1s
+
+resources: {}
